@@ -570,10 +570,9 @@ namespace ImageProcessor.Web.HttpModules
 
                 if (!isNewOrUpdated)
                 {
-                    // The cached file is valid so just rewrite the path.
-                    this.imageCache.RewritePath(context);
+                    await this.RewriteCachedPathAsync(context)
+                        .ConfigureAwait(false);
 
-                    // Redirect if not a locally store file.
                     if (!new Uri(cachedPath).IsFile)
                     {
                         context.ApplicationInstance.CompleteRequest();
@@ -708,7 +707,8 @@ namespace ImageProcessor.Web.HttpModules
                 }
 
                 // The cached file has been saved so now rewrite the path.
-                this.imageCache.RewritePath(context);
+                await this.RewriteCachedPathAsync(context)
+                    .ConfigureAwait(false);
 
                 // Redirect if not a locally store file.
                 if (!new Uri(cachedPath).IsFile)
@@ -798,6 +798,22 @@ namespace ImageProcessor.Web.HttpModules
             }
 
             return queryString;
+        }
+
+        /// <summary>
+        /// Rewrites the cached response asynchronously where supported.
+        /// </summary>
+        private async Task RewriteCachedPathAsync(HttpContext context)
+        {
+            if (this.imageCache is IAsyncImageCache asyncCache)
+            {
+                await asyncCache.RewritePathAsync(context)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                this.imageCache.RewritePath(context);
+            }
         }
 
         /// <summary>
